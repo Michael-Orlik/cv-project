@@ -8,17 +8,18 @@ from image_io import load_image, save_image
 from image_ops import crop_image, to_grayscale
 from preprocessing import binarize, binarize_adaptive
 from segment import find_line_boxes
+from text_postprocessing import build_paragraphs, normalize_text
 
 
-def save_markdown(lines: list[str], path: Path) -> None:
-    """Save recognized lines as UTF-8 Markdown text.
+def save_markdown(paragraphs: list[str], path: Path) -> None:
+    """Save paragraphs as UTF-8 Markdown text.
 
     Raises:
         OSError: If the destination directory or file cannot be written.
     """
 
-    # Join recognized lines in their reading order.
-    content = "\n".join(lines)
+    # Separate paragraphs with a blank line for Markdown rendering.
+    content = "\n\n".join(paragraphs)
     if content:
         content += "\n"
 
@@ -285,9 +286,22 @@ def main() -> int:
 
             print(f"Recognized lines: {len(recognized_lines)}")
 
-            # Save the page text after all detected lines have been recognized.
+            # Build paragraphs using the original page coordinates.
             try:
-                save_markdown(recognized_lines, args.output_md)
+                paragraphs = build_paragraphs(
+                    recognized_lines,
+                    boxes,
+                    page_width=image.shape[1],
+                )
+            except ValueError as error:
+                print(
+                    f"Error: cannot prepare Markdown: {error}",
+                    file=sys.stderr,
+                )
+                return 1
+
+            try:
+                save_markdown(paragraphs, args.output_md)
             except OSError as error:
                 print(
                     f"Error: cannot save Markdown: {error}",
@@ -368,8 +382,10 @@ def main() -> int:
 
             print(f"Recognized text: {text}")
 
+            cleaned_text = normalize_text(text)
+            paragraphs = [cleaned_text] if cleaned_text else []
             try:
-                save_markdown([text], args.output_md)
+                save_markdown(paragraphs, args.output_md)
             except OSError as error:
                 print(
                     f"Error: cannot save Markdown: {error}",
