@@ -3,6 +3,10 @@
 An educational Python CLI MVP that converts JPEG/PNG images of English
 handwriting into Markdown using Microsoft TrOCR.
 
+## Example
+
+![Handwritten input and OCR output in the terminal](assets/ocr-demo.png)
+
 ## Setup
 
 Requires Python 3.12 and uv.
