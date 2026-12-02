@@ -7,10 +7,18 @@ from statistics import median
 # Extra right margin required to finish a paragraph, as a page-width fraction.
 PARAGRAPH_MARGIN_DELTA = 0.10
 
+# Limit case corrections to common words to avoid changing most proper names.
+CONTINUATION_WORDS = {
+    "a", "an", "and", "at", "but", "for", "from", "he", "her", "his",
+    "in", "it", "its", "my", "of", "on", "or", "our", "she", "that",
+    "the", "their", "these", "they", "this", "those", "to", "we", "with",
+    "you", "your",
+}
+
 
 def normalize_text(text: str) -> str:
     """Clean punctuation spacing without splitting numeric separators."""
-    # Collapse whitespace and remove spaces before punctuation.
+    #Collapse whitespace and remove spaces before punctuation.
     text = " ".join(text.split())
     text = re.sub(r"\s+([.,;:!?])", r"\1", text)
 
@@ -63,19 +71,34 @@ def build_paragraphs(
     typical_margin = median(margin for _, margin in line_data)
     extra_margin = page_width * PARAGRAPH_MARGIN_DELTA
 
+
     paragraphs = []
     current_lines = []
     for text, right_margin in line_data:
+        if current_lines:
+            # Closing quotes may follow sentence-ending punctuation.
+            previous_line = current_lines[-1].rstrip("\"'”’)]}")
+            first_word = re.match(r"[A-Z][a-z]*\b", text)
+            if (
+                not previous_line.endswith((".", "!", "?"))
+                and first_word
+                and first_word.group().lower() in CONTINUATION_WORDS
+            ):
+
+                # Change only the first letter of a known continuation word.
+                text = text[0].lower() + text[1:]
+
         current_lines.append(text)
         if (
             text.endswith(".")
             and right_margin >= typical_margin + extra_margin
         ):
-            # Clean again if a source line started with punctuation.
+
+            #clean again if a source line started with punctuation.
             paragraphs.append(normalize_text(" ".join(current_lines)))
             current_lines = []
 
-    # Preserve the final paragraph even when it has no closing period.
+    #Preserve the final paragraph even when it has no closing period.
     if current_lines:
         paragraphs.append(normalize_text(" ".join(current_lines)))
 

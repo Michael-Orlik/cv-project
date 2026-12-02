@@ -39,6 +39,8 @@ Output directories are created automatically; existing output files are overwrit
 Raw OCR lines are also printed to the terminal.
 
 Text cleanup fixes spacing around punctuation and joins source lines.
+Common words such as `Our`, `The`, and `And` are lowercased at a line boundary
+when the previous line has no final `.`, `!`, or `?`. Other words retain their case.
 A line ends a paragraph when it ends with a period and its right margin is
 at least 10 percentage points greater than the page's median right margin.
 Paragraphs are separated by a blank line.
